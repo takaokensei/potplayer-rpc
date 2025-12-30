@@ -98,13 +98,14 @@ function createDashboardWindow() {
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
-            nodeIntegration: false // Changed to false for security, using preload
+            nodeIntegration: false
         },
         backgroundColor: '#1a1b26',
         icon: path.join(__dirname, '../tray.ico')
     });
 
-    dashboardWindow.loadFile(path.join(__dirname, '../dashboard.html'));
+    // CORRECTED PATH: dashboard.html is in src/, same as main.js
+    dashboardWindow.loadFile(path.join(__dirname, 'dashboard.html'));
 
     dashboardWindow.on('close', (event) => {
         if (!app.isQuiting) {
@@ -330,12 +331,25 @@ async function initDiscord() {
         updateTrayMenu();
     });
 
-    try {
-        await rpcClient.login({ clientId });
-        logger.info('Discord RPC login successful');
-    } catch (e) {
-        logger.error('Discord RPC login failed', { error: e.message, stack: e.stack });
-    }
+    // RETRY LOGIC for Connection Timeout
+    const maxRetries = 3;
+    let retryCount = 0;
+
+    const tryLogin = async () => {
+        try {
+            await rpcClient.login({ clientId });
+            logger.info('Discord RPC login successful');
+        } catch (e) {
+            logger.error(`Discord RPC login failed (Attempt ${retryCount + 1})`, { error: e.message });
+            if (retryCount < maxRetries) {
+                retryCount++;
+                logger.info(`Retrying Discord login in 5s...`);
+                setTimeout(tryLogin, 5000); // Retry after 5s
+            }
+        }
+    };
+
+    await tryLogin();
 }
 
 // ... CleanTitle, FetchAnime, TimeToSeconds logic ...
@@ -395,6 +409,12 @@ async function getPotPlayerTitle() {
 
 // --- UPDATED TIMER LOGIC ---
 let currentFileStartTime = 0; // Tracks start time
+let currentFileInfo = {
+    key: null,
+    path: null,
+    duration: 0,
+    durationStr: '??:??:??'
+};
 
 async function updateActivity() {
     const rawTitle = await getPotPlayerTitle();
@@ -404,6 +424,8 @@ async function updateActivity() {
         if (lastFileFound !== 'IDLE') {
             lastFileFound = 'IDLE';
             currentFileStartTime = 0; // RESET TIMER
+            currentFileInfo = { key: null, path: null, duration: 0, durationStr: '??:??:??' };
+
             if (isConnectedToDiscord) rpcClient.clearActivity().catch(() => { });
             if (dashboardWindow) {
                 dashboardWindow.webContents.send('update-status', {
@@ -422,37 +444,45 @@ async function updateActivity() {
     // Parse Title
     const episodeInfo = parseAnimeEpisode(rawTitle);
 
-    // Attempt to get file path and duration
-    let totalSecs = 0;
-    let totalTimeStr = '??:??:??';
-
-    if (episodeInfo) {
-        const filePath = await getPotPlayerFile();
-        if (filePath) {
-            const duration = await getVideoDuration(filePath);
-            if (duration > 0) {
-                totalSecs = duration;
-                totalTimeStr = secondsToTime(duration);
-            }
-        }
-    }
-
+    // Generate unique key: Anime Name + Episode Number
+    const currentUniqueKey = `${episodeInfo.animeName}_${episodeInfo.episode || 'Movie'}`;
     const now = Date.now();
-    let currentSecs = 0;
 
-    // Detect file change
-    if (lastFileFound !== episodeInfo.animeName) {
-        lastFileFound = episodeInfo.animeName;
-        currentFileStartTime = now; // START TIMER for new episode
+    // Check if it's a NEW file/episode
+    if (lastFileFound !== currentUniqueKey) {
+        lastFileFound = currentUniqueKey;
+        currentFileStartTime = now; // RESET TIMER for new episode
 
-        logger.info('Now playing', {
+        let duration = 0;
+        let durationStr = '??:??:??';
+
+        try {
+            const filePath = await getPotPlayerFile();
+            if (filePath) {
+                duration = await getVideoDuration(filePath);
+                if (duration > 0) {
+                    durationStr = secondsToTime(duration);
+                }
+            }
+        } catch (e) {
+            logger.error('Error fetching file info', { error: e.message });
+        }
+
+        // Update Cache
+        currentFileInfo = {
+            key: currentUniqueKey,
+            path: null,
+            duration: duration,
+            durationStr: durationStr
+        };
+
+        logger.info('Now playing (New Episode)', {
             anime: episodeInfo.animeName,
             episode: episodeInfo.episode,
-            duration: totalTimeStr
+            duration: durationStr
         });
 
         const animeData = await fetchAnimeData(episodeInfo.animeName);
-
         const discordDetails = episodeInfo.episode
             ? `${episodeInfo.animeName} - EP ${episodeInfo.episode}`
             : episodeInfo.animeName;
@@ -460,11 +490,11 @@ async function updateActivity() {
         // Discord Activity
         const activity = {
             details: discordDetails,
-            state: totalSecs > 0 ? `Duração: ${totalTimeStr}` : '📺 Assistindo anime',
+            state: duration > 0 ? `Duração: ${durationStr}` : '📺 Assistindo anime',
             largeImageKey: animeData?.image || 'potplayer_icon',
             largeImageText: episodeInfo.cleanTitle,
             instance: false,
-            startTimestamp: currentFileStartTime // Discord shows "Elapsed" automatically
+            startTimestamp: currentFileStartTime
         };
 
         if (animeData?.url) {
@@ -485,18 +515,20 @@ async function updateActivity() {
                 state: 'playing',
                 title: episodeInfo.cleanTitle,
                 current: '00:00:00',
-                total: totalTimeStr,
+                total: durationStr,
                 progress: 0,
                 image: animeData?.image || null,
                 malUrl: animeData?.url || null
             });
         }
     } else {
-        // CONTINUOUS UPDATE (Same File)
+        // CONTINUOUS UPDATE
+        let currentSecs = 0;
+        const totalSecs = currentFileInfo.duration;
+
         if (currentFileStartTime > 0) {
-            // Calculate elapsed time from start
             currentSecs = Math.floor((now - currentFileStartTime) / 1000);
-            if (totalSecs > 0 && currentSecs > totalSecs) currentSecs = totalSecs; // Cap at max
+            if (totalSecs > 0 && currentSecs > totalSecs) currentSecs = totalSecs;
         }
 
         const currentTimeStr = secondsToTime(currentSecs);
@@ -507,7 +539,7 @@ async function updateActivity() {
                 state: 'playing',
                 title: episodeInfo.cleanTitle,
                 current: currentTimeStr,
-                total: totalTimeStr,
+                total: currentFileInfo.durationStr,
                 progress: progress
             });
         }
