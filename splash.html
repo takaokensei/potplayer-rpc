@@ -1,291 +1,346 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+<style>
+    /* ========================================
+    DESIGN SYSTEM: Tokyo Night x Swiss Grid
+    ========================================
+    */
+    :root {
+        /* -- PALETA TOKYO NIGHT -- */
+        --bg-deep: #1a1b26;
+        /* Fundo profundo */
+        --bg-surface: #24283b;
+        /* Superfície elevada */
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PotPlayer RPC</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        --accent-primary: #7aa2f7;
+        /* Azul Neon (Main) */
+        --accent-secondary: #bb9af7;
+        /* Roxo (Secondary) */
+        --accent-error: #f7768e;
+        /* Vermelho/Rosa (Error) */
 
-        body {
-            background: linear-gradient(135deg, #1a1b26 0%, #24283b 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            /* Garante que ocupa a altura da janela */
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            overflow: hidden;
-            /* Removemos o padding do body para aproveitar todo espaço */
-        }
+        --text-display: #c0caf5;
+        /* Texto principal */
+        --text-muted: #565f89;
+        /* Texto secundário */
 
-        /* Grade de fundo */
-        body::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background:
-                linear-gradient(90deg, rgba(122, 162, 247, 0.03) 1px, transparent 1px),
-                linear-gradient(0deg, rgba(122, 162, 247, 0.03) 1px, transparent 1px);
-            background-size: 30px 30px;
-            /* Grade menor */
-            pointer-events: none;
-        }
+        /* -- EFEITOS DE VIDRO & LUZ -- */
+        --glass-bg: rgba(26, 27, 38, 0.4);
+        --glass-border: rgba(122, 162, 247, 0.15);
+        --glass-highlight: rgba(255, 255, 255, 0.05);
+        --glass-blur: blur(12px);
 
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
+        --glow-strong: 0 0 20px rgba(122, 162, 247, 0.4);
+        --glow-subtle: 0 0 10px rgba(122, 162, 247, 0.15);
 
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+        /* -- GRID SYSTEM -- */
+        --grid-line: rgba(122, 162, 247, 0.03);
+        --grid-size: 40px;
 
-        @keyframes spin {
-            from {
-                transform: rotate(0deg);
-            }
+        /* -- EASING (ANIMAÇÕES PREMIUM) -- */
+        --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
 
-            to {
-                transform: rotate(360deg);
-            }
-        }
+    /* Reset Básico */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
 
-        @keyframes shake {
+    body {
+        background-color: var(--bg-deep);
+        /* Gradiente Radial Sutil para foco central */
+        background-image: radial-gradient(circle at 50% 40%, var(--bg-surface) 0%, var(--bg-deep) 80%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        overflow: hidden;
+        /* Tipografia Swiss: Limpa, Sem serifa, neutra */
+        font-family: 'Helvetica Neue', 'Inter', Arial, sans-serif;
+        color: var(--text-display);
+        perspective: 1000px;
+        /* Prepara para 3D sutil */
+    }
 
-            0%,
-            100% {
-                transform: translateX(0);
-            }
+    /* BACKGROUND: SWISS GRID 
+    Grade matemática precisa com Vignette para focar o olhar no centro
+    */
+    body::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(var(--grid-line) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: var(--grid-size) var(--grid-size);
+        background-position: center center;
+        /* Vignette mask: O grid some suavemente nas bordas */
+        mask-image: radial-gradient(circle at center, black 30%, transparent 100%);
+        -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 100%);
+        z-index: 0;
+        pointer-events: none;
+    }
 
-            25% {
-                transform: translateX(-3px);
-            }
+    /* CONTAINER PRINCIPAL */
+    .container {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        /* Entrada dramática e suave */
+        animation: heroEntrance 0.8s var(--ease-out-expo) forwards;
+    }
 
-            75% {
-                transform: translateX(3px);
-            }
-        }
-
-        .container {
-            /* AJUSTE: Removido background pesado para integrar melhor à janela pequena */
-            background: transparent;
-            text-align: center;
-            animation: fadeIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            /* Centraliza verticalmente */
-            align-items: center;
-        }
-
-        .container.error .status {
-            color: #f7768e;
-        }
-
-        .container.error .spinner {
-            border-top-color: #f7768e;
-        }
-
-        .logo {
-            /* AJUSTE: Fonte menor e margem reduzida */
-            font-size: 18px;
-            font-weight: 500;
-            color: #c0caf5;
-            margin-bottom: 30px;
-            /* Reduzido de 60px */
-            letter-spacing: 6px;
-            text-transform: uppercase;
-        }
-
-        .visual-section {
-            /* AJUSTE: Margem reduzida */
-            margin-bottom: 30px;
-            /* Reduzido de 60px */
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 60px;
-            /* Altura fixa para evitar pulos */
-        }
-
-        .spinner-container {
-            position: relative;
-            width: 50px;
-            /* Reduzido de 80px */
-            height: 50px;
-            transition: opacity 0.3s ease;
-        }
-
-        .spinner-container.hidden {
+    @keyframes heroEntrance {
+        from {
             opacity: 0;
-            pointer-events: none;
-            display: none;
-            /* Para liberar espaço se sumir */
+            transform: scale(0.92) translateY(10px);
         }
 
-        .spinner {
-            width: 50px;
-            /* Reduzido */
-            height: 50px;
-            border: 2px solid transparent;
-            border-top-color: #7aa2f7;
-            border-radius: 50%;
-            animation: spin 1.2s linear infinite;
-            transition: border-color 0.3s ease;
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    /* TIPOGRAFIA: SWISS HEADER 
+    Tracking largo, peso visual, hierarquia clara.
+    */
+    .logo-text {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.25em;
+        /* Tracking estilo Swiss */
+        text-transform: uppercase;
+        margin-bottom: 45px;
+        color: var(--text-display);
+        /* Glow sutil no texto para legibilidade sobre fundo escuro */
+        text-shadow: 0 0 25px rgba(122, 162, 247, 0.2);
+        opacity: 0.9;
+    }
+
+    /* CENTRO VISUAL (O "Reator")
+    */
+    .visual-section {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 40px;
+        /* Levitação leve para dar vida "orgânica" */
+        animation: levitate 4s ease-in-out infinite;
+    }
+
+    @keyframes levitate {
+
+        0%,
+        100% {
+            transform: translateY(0);
         }
 
-        .spinner::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 35px;
-            /* Reduzido */
-            height: 35px;
-            border: 2px solid transparent;
-            border-bottom-color: #bb9af7;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite reverse;
+        50% {
+            transform: translateY(-6px);
+        }
+    }
+
+    /* SPINNER: CYBER RADAR 
+    Usa conic-gradient para um rastro perfeito sem bordas duras */
+    .spinner-container {
+        position: absolute;
+        inset: 0;
+        animation: spin 2s linear infinite;
+    }
+
+    .spinner {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: conic-gradient(from 0deg, transparent 20%, var(--accent-primary) 100%);
+        /* Mascara para transformar o círculo em anel */
+        mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px + 0.5px));
+        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px + 0.5px));
+        /* Filtro de brilho */
+        filter: drop-shadow(0 0 8px var(--accent-primary));
+        opacity: 0.8;
+    }
+
+    /* LOGO SVG: ESTILIZAÇÃO */
+    .app-logo {
+        width: 50%;
+        height: 50%;
+        z-index: 2;
+        /* Efeito de respiração de energia */
+        animation: energyPulse 3s ease-in-out infinite;
+    }
+
+    .app-logo path,
+    .app-logo rect,
+    .app-logo line {
+        stroke: var(--accent-primary);
+        stroke-width: 5;
+        /* Traço mais fino e elegante */
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        vector-effect: non-scaling-stroke;
+        filter: drop-shadow(0 0 5px rgba(122, 162, 247, 0.5));
+    }
+
+    /* STATUS PILL: GLASSMORPHISM 
+    O elemento de UI mais tátil da tela.
+    */
+    .status-section {
+        padding: 10px 24px;
+        border-radius: 99px;
+
+        /* O "Vidro" */
+        background: var(--glass-bg);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+
+        /* Bordas sutis para profundidade */
+        border: 1px solid var(--glass-border);
+        box-shadow:
+            0 4px 20px rgba(0, 0, 0, 0.2),
+            /* Sombra de profundidade */
+            inset 0 1px 0 var(--glass-highlight);
+        /* Highlight superior (luz) */
+
+        transition: all 0.4s var(--ease-out-expo);
+    }
+
+    .status {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        color: var(--accent-primary);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-shadow: 0 0 10px rgba(122, 162, 247, 0.3);
+    }
+
+    /* INDICADOR DE ATIVIDADE (DOT) */
+    .status::before {
+        content: '';
+        display: block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: var(--accent-primary);
+        box-shadow: 0 0 8px var(--accent-primary);
+        animation: blinkStatus 2s infinite;
+    }
+
+    /* FOOTER / VERSION */
+    .version {
+        position: absolute;
+        bottom: 24px;
+        right: 30px;
+        font-family: 'SF Mono', 'Fira Code', monospace;
+        /* Fonte técnica */
+        font-size: 9px;
+        color: var(--text-muted);
+        opacity: 0.4;
+        letter-spacing: 0.1em;
+    }
+
+    /* ==========================
+    ANIMAÇÕES & KEYFRAMES
+    ==========================
+    */
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes energyPulse {
+
+        0%,
+        100% {
+            filter: drop-shadow(0 0 5px var(--accent-primary));
+            opacity: 0.8;
         }
 
-        .error-icon {
-            display: none;
-            font-size: 48px;
-            /* Reduzido */
-            animation: shake 0.5s ease;
-            filter: grayscale(100%);
-            color: #f7768e;
+        50% {
+            filter: drop-shadow(0 0 15px var(--accent-primary));
+            opacity: 1;
+        }
+    }
+
+    @keyframes blinkStatus {
+
+        0%,
+        100% {
+            opacity: 1;
+            transform: scale(1);
         }
 
-        .error-icon.visible {
-            display: block;
-        }
-
-        .status-section {
-            border-top: 1px solid rgba(122, 162, 247, 0.15);
-            padding-top: 20px;
-            /* Reduzido */
-            width: 80%;
-            /* Linha não ocupa tudo */
-        }
-
-        .status {
-            color: #a9b1d6;
-            font-size: 12px;
-            /* Fonte levemente menor */
-            font-weight: 400;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            transition: color 0.3s ease;
-            white-space: nowrap;
-            /* Tenta manter em uma linha */
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .version {
-            position: absolute;
-            bottom: 10px;
-            /* Bem colado no fundo */
-            right: 15px;
-            /* Joguei para a direita para limpar o centro */
-            /* left removido para não conflitar */
-            transform: none;
-            color: #565f89;
-            font-size: 9px;
-            font-weight: 300;
-            letter-spacing: 1px;
+        50% {
             opacity: 0.4;
+            transform: scale(0.8);
         }
-    </style>
-</head>
+    }
 
-<body>
-    <div class="container" id="container">
-        <h1 class="logo">PotPlayer RPC</h1>
+    /* ==========================
+    ESTADO DE ERRO (CRITICAL)
+    ==========================
+    Mudança completa de atmosfera usando CSS Variables
+    */
+    .container.error {
+        --accent-primary: var(--accent-error);
+        /* Troca azul por vermelho globalmente */
+        --glass-border: rgba(247, 118, 142, 0.3);
+    }
 
-        <div class="visual-section">
-            <div class="spinner-container" id="spinnerContainer">
-                <div class="spinner" id="spinner"></div>
-            </div>
+    /* Ícone de erro específico */
+    .error-icon {
+        display: none;
+        font-size: 48px;
+        color: var(--accent-error);
+        filter: drop-shadow(0 0 15px var(--accent-error));
+        animation: glitchShake 0.4s cubic-bezier(.36, .07, .19, .97) both;
+    }
 
-            <div class="error-icon" id="errorIcon">⬢</div>
-        </div>
+    @keyframes glitchShake {
 
-        <div class="status-section">
-            <p class="status" id="status">INICIALIZANDO</p>
-        </div>
+        10%,
+        90% {
+            transform: translate3d(-1px, 0, 0);
+        }
 
-        <span class="version" id="version">V1.0.0</span>
-    </div>
+        20%,
+        80% {
+            transform: translate3d(2px, 0, 0);
+        }
 
-    <script>
-        // MANTIVE O MESMO JAVASCRIPT EXATO PARA NÃO QUEBRAR NADA
-        (function () {
-            const elements = {
-                container: document.getElementById('container'),
-                status: document.getElementById('status'),
-                version: document.getElementById('version'),
-                spinner: document.getElementById('spinner'),
-                spinnerContainer: document.getElementById('spinnerContainer'),
-                errorIcon: document.getElementById('errorIcon')
-            };
+        30%,
+        50%,
+        70% {
+            transform: translate3d(-4px, 0, 0);
+        }
 
-            let isErrorState = false;
+        40%,
+        60% {
+            transform: translate3d(4px, 0, 0);
+        }
+    }
 
-            window.updateStatus = function (message) {
-                if (typeof message !== 'string') return;
-                elements.status.textContent = message.toUpperCase();
-            };
+    /* Comportamento de Visibilidade Lógica (Mantido do original) */
+    .spinner-container.hidden,
+    .app-logo.hidden {
+        display: none;
+    }
 
-            window.setVersion = function (version) {
-                if (typeof version !== 'string') return;
-                elements.version.textContent = version.toUpperCase();
-            };
-
-            window.showError = function (message) {
-                if (typeof message !== 'string') return;
-                isErrorState = true;
-                elements.container.classList.add('error');
-                elements.spinnerContainer.classList.add('hidden');
-                elements.errorIcon.classList.add('visible');
-                elements.status.textContent = message.toUpperCase();
-            };
-
-            window.clearError = function () {
-                isErrorState = false;
-                elements.container.classList.remove('error');
-                elements.spinnerContainer.classList.remove('hidden');
-                elements.errorIcon.classList.remove('visible');
-            };
-
-            window.getState = function () {
-                return {
-                    isError: isErrorState,
-                    status: elements.status.textContent,
-                    version: elements.version.textContent
-                };
-            };
-        })();
-    </script>
-</body>
-
-</html>
+    .error-icon.visible {
+        display: block;
+    }
+</style>

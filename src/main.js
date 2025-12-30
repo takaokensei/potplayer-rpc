@@ -104,7 +104,7 @@ function createDashboardWindow() {
         icon: path.join(__dirname, '../tray.ico')
     });
 
-    dashboardWindow.loadFile(path.join(__dirname, 'dashboard/index.html'));
+    dashboardWindow.loadFile(path.join(__dirname, '../dashboard.html'));
 
     dashboardWindow.on('close', (event) => {
         if (!app.isQuiting) {
