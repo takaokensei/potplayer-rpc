@@ -5,213 +5,305 @@
     <meta charset="UTF-8">
     <title>PotPlayer Dashboard</title>
     <style>
+        /* ========================================
+           DESIGN SYSTEM: Tokyo Night x Swiss Grid
+           ======================================== */
+        :root {
+            --bg-deep: #1a1b26;
+            --bg-surface: #24283b;
+            --accent-primary: #7aa2f7;
+            --accent-secondary: #bb9af7;
+            --accent-error: #f7768e;
+            --text-main: #c0caf5;
+            --text-muted: #565f89;
+
+            --glass-bg: rgba(26, 27, 38, 0.65);
+            --glass-border: rgba(122, 162, 247, 0.15);
+            --glass-blur: blur(20px);
+            --grid-line: rgba(122, 162, 247, 0.04);
+            --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes shimmer {
-            0% {
-                background-position: -100% 0;
-            }
-
-            100% {
-                background-position: 100% 0;
-            }
+            user-select: none;
         }
 
         body {
-            /* Copied aesthetic from splash.html */
-            background: linear-gradient(135deg, #1a1b26 0%, #24283b 100%);
-            color: #c0caf5;
-            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-deep);
+            background-image: radial-gradient(circle at center, #1f2335 0%, var(--bg-deep) 100%);
+            color: var(--text-main);
+            font-family: 'Helvetica Neue', 'Inter', Arial, sans-serif;
             height: 100vh;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px;
+            padding: 8px;
         }
 
-        /* Grade de fundo (Grid Overlay) */
+        /* GRID BACKGROUND COM VIGNETTE */
         body::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background:
-                linear-gradient(90deg, rgba(122, 162, 247, 0.05) 1px, transparent 1px),
-                linear-gradient(0deg, rgba(122, 162, 247, 0.05) 1px, transparent 1px);
-            background-size: 20px 20px;
-            pointer-events: none;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 24px 24px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
             z-index: 0;
+            pointer-events: none;
         }
 
+        /* WIDGET CONTAINER */
         .container {
-            /* Glassmorphism container */
-            background: rgba(26, 27, 38, 0.6);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(122, 162, 247, 0.1);
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-
             width: 100%;
             height: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow:
+                0 15px 35px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
             display: flex;
             align-items: center;
-            gap: 15px;
-            padding: 15px;
+            gap: 16px;
+            padding: 16px;
             position: relative;
-            z-index: 1;
-
-            animation: fadeIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 10;
+            animation: popIn 0.6s var(--ease-elastic);
         }
 
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.92) translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* CAPA / ARTWORK */
         .cover-box {
-            width: 70px;
-            height: 100px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-            overflow: hidden;
-            flex-shrink: 0;
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
             position: relative;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-            cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            flex-shrink: 0;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
         }
 
-        .cover-box:hover {
-            transform: scale(1.02);
-            box-shadow: 0 6px 15px rgba(122, 162, 247, 0.2);
-            border: 1px solid rgba(122, 162, 247, 0.3);
+        .cover-box:active {
+            transform: scale(0.95);
         }
 
-        .cover-box.loading {
-            background: linear-gradient(90deg, #24283b 0%, #2a2e3f 50%, #24283b 100%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s ease-in-out infinite;
+        /* Placeholder Icon (SVG) */
+        .placeholder-icon {
+            color: var(--text-muted);
+            opacity: 0.3;
+            width: 24px;
+            height: 24px;
         }
 
+        /* Imagem real */
         .cover-img {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             object-fit: cover;
             opacity: 0;
-            transition: opacity 0.3s ease;
+            transition: opacity 0.4s ease;
+            z-index: 2;
+            /* Fica acima do placeholder */
         }
 
-        .cover-img.loaded {
+        .cover-img.visible {
             opacity: 1;
         }
 
+        /* Skeleton Loading */
+        .cover-box.loading::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+            transform: translateX(-100%);
+            animation: shimmer 1.5s infinite;
+            z-index: 3;
+        }
+
+        @keyframes shimmer {
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        /* INFO COLUMN */
         .info {
             flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: center;
             min-width: 0;
-            /* Important for truncation */
+            gap: 5px;
         }
 
+        /* STATUS BADGE */
         .status-badge {
-            display: inline-block;
-            font-size: 10px;
-            font-weight: 700;
-            color: #7aa2f7;
-            background: rgba(122, 162, 247, 0.1);
-            padding: 2px 6px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 6px;
             align-self: flex-start;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: rgba(122, 162, 247, 0.1);
+            color: var(--accent-primary);
+            border: 1px solid rgba(122, 162, 247, 0.15);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        /* Dot Indicator */
+        .status-badge::before {
+            content: '';
+            display: block;
+            width: 6px;
+            height: 6px;
+            background: currentColor;
+            border-radius: 50%;
+            box-shadow: 0 0 8px currentColor;
+            animation: pulse 2s infinite;
         }
 
         .status-badge.idle {
-            color: #565f89;
             background: rgba(86, 95, 137, 0.1);
+            color: var(--text-muted);
+            border-color: rgba(86, 95, 137, 0.1);
+        }
+
+        .status-badge.idle::before {
+            animation: none;
+            opacity: 0.5;
+            box-shadow: none;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
         }
 
         .title {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
             color: #fff;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-bottom: 4px;
-            letter-spacing: 0.5px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
         }
 
         .time {
-            font-family: 'JetBrains Mono', 'Consolas', monospace;
-            /* Monospace for numbers */
-            font-size: 12px;
-            color: #a9b1d6;
-            margin-bottom: 10px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: -0.5px;
+            opacity: 0.8;
+            margin-bottom: 2px;
         }
 
-        /* Progress Bar */
-        .progress-bg {
+        /* PROGRESS BAR */
+        .progress-track {
             height: 4px;
-            background: rgba(169, 177, 214, 0.1);
+            background: rgba(0, 0, 0, 0.2);
             border-radius: 2px;
-            overflow: hidden;
             width: 100%;
+            overflow: hidden;
             position: relative;
         }
 
         .progress-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, #7aa2f7, #bb9af7);
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
             border-radius: 2px;
-            box-shadow: 0 0 10px rgba(122, 162, 247, 0.5);
-            transition: width 0.3s linear;
+            box-shadow: 0 0 10px var(--accent-primary);
+            transition: width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
         }
 
+        /* Ponta brilhante da barra */
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #fff;
+            box-shadow: 0 0 6px #fff;
+        }
+
+        /* CONTROLES */
         .close-btn {
             position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 20px;
-            height: 20px;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #565f89;
-            font-size: 14px;
-            border-radius: 50%;
+            color: var(--text-muted);
+            border-radius: 6px;
             cursor: pointer;
+            z-index: 60;
             transition: all 0.2s;
+            -webkit-app-region: no-drag;
+            opacity: 0.6;
         }
 
         .close-btn:hover {
-            background: rgba(247, 118, 142, 0.2);
-            color: #f7768e;
+            background: rgba(247, 118, 142, 0.15);
+            color: var(--accent-error);
+            opacity: 1;
         }
 
         .drag-handle {
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 10px;
+            right: 40px;
+            height: 24px;
+            z-index: 50;
             -webkit-app-region: drag;
         }
     </style>
@@ -221,28 +313,41 @@
     <div class="drag-handle"></div>
 
     <div class="container">
-        <!-- Close Button -->
-        <div class="close-btn" id="closeBtn">✕</div>
+        <div class="close-btn" id="closeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </div>
 
-        <!-- Cover Art -->
         <div class="cover-box" id="coverBox">
+            <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+            </svg>
             <img id="cover" class="cover-img" alt="Cover">
         </div>
 
-        <!-- Info Section -->
         <div class="info">
-            <div id="status" class="status-badge idle">AGUARDANDO</div>
+            <div id="status" class="status-badge idle">Aguardando</div>
             <div id="title" class="title">PotPlayer RPC</div>
-            <div id="time" class="time">--:--:-- / --:--:--</div>
+            <div id="time" class="time">--:-- / --:--</div>
 
-            <div class="progress-bg">
+            <div class="progress-track">
                 <div id="progress" class="progress-fill"></div>
             </div>
         </div>
     </div>
 
     <script>
-        const { ipcRenderer, shell } = require('electron');
+        // Simulador de API para teste (Remover em produção se window.electronAPI já existir)
+        const api = window.electronAPI || {
+            onUpdateStatus: (cb) => console.log('API Hooked'),
+            closeWindow: () => window.close()
+        };
 
         const elements = {
             status: document.getElementById('status'),
@@ -256,63 +361,66 @@
 
         let currentMalUrl = null;
 
-        // Close logic
         elements.closeBtn.addEventListener('click', () => {
-            // Option 1: Hide window
-            // ipcRenderer.send('hide-dashboard'); 
-            // Option 2: Close app not recommended here? Maybe just hide.
-            // Using a specific channel usually defined in main.js
-            // If not defined, we can try generic logic or window.close()
-            window.close();
+            if (api.closeWindow) api.closeWindow();
+            else window.close();
         });
 
-        // Open MAL on click
+        // Clique na capa
         elements.coverBox.addEventListener('click', () => {
-            if (currentMalUrl) shell.openExternal(currentMalUrl);
+            if (currentMalUrl && api.openExternal) {
+                api.openExternal(currentMalUrl);
+            }
         });
 
-        // Listen for updates
-        ipcRenderer.on('update-status', (event, data) => {
-            // Update Title
-            elements.title.textContent = data.title || 'PotPlayer RPC';
+        if (window.electronAPI) {
+            window.electronAPI.onUpdateStatus((data) => {
+                // Título
+                elements.title.textContent = data.title || 'PotPlayer RPC';
+                elements.title.title = data.title || ''; // Tooltip nativo
 
-            // Update Status Badge
-            const isPlaying = data.state === 'playing';
-            elements.status.textContent = isPlaying ? 'REPRODUZINDO' : 'OCIOSO';
-            if (isPlaying) {
-                elements.status.classList.remove('idle');
-            } else {
-                elements.status.classList.add('idle');
-            }
+                // Lógica de Status (Mais limpa e segura)
+                const isPlaying = data.state === 'playing';
 
-            // Update Time
-            // data.current and data.total are expected to be strings "HH:MM:SS"
-            elements.time.textContent = `${data.current} / ${data.total}`;
+                // O ::before no CSS cuida do ponto (dot). O JS só muda o texto e classe.
+                elements.status.textContent = isPlaying ? 'REPRODUZINDO' : 'PAUSADO';
 
-            // Update Progress Bar
-            elements.progress.style.width = `${data.progress || 0}%`;
-
-            // Update Image (only if changed/provided)
-            if (data.image) {
-                // If it's a URL or path
-                if (elements.cover.src !== data.image) {
-                    elements.coverBox.classList.add('loading');
-                    elements.cover.onload = () => {
-                        elements.cover.classList.add('loaded');
-                        elements.coverBox.classList.remove('loading');
-                    };
-                    elements.cover.src = data.image;
+                if (data.state === 'idle') {
+                    elements.status.textContent = 'AGUARDANDO';
+                    elements.status.classList.add('idle');
+                } else if (isPlaying) {
+                    elements.status.classList.remove('idle');
+                } else {
+                    elements.status.classList.add('idle'); // Pausado fica cinza também? Ou roxo? Ajustável.
                 }
-            } else if (data.state === 'idle') {
-                elements.cover.src = '';
-                elements.cover.classList.remove('loaded');
-            }
 
-            // Update Link
-            currentMalUrl = data.malUrl;
-            elements.coverBox.style.cursor = currentMalUrl ? 'pointer' : 'default';
-        });
+                // Tempo e Progresso
+                elements.time.textContent = `${data.current} / ${data.total}`;
+                elements.progress.style.width = `${data.progress || 0}%`;
 
+                // Imagem
+                if (data.image) {
+                    if (elements.cover.src !== data.image) {
+                        elements.coverBox.classList.add('loading');
+                        // Reset de visibilidade para fade-in suave
+                        elements.cover.classList.remove('visible');
+
+                        elements.cover.onload = () => {
+                            elements.cover.classList.add('visible');
+                            elements.coverBox.classList.remove('loading');
+                        };
+                        elements.cover.src = data.image;
+                    }
+                } else {
+                    // Se não tiver imagem, esconde o elemento img (mostrando o placeholder SVG atrás)
+                    elements.cover.classList.remove('visible');
+                    elements.cover.src = '';
+                }
+
+                currentMalUrl = data.malUrl;
+                elements.coverBox.style.cursor = currentMalUrl ? 'pointer' : 'default';
+            });
+        }
     </script>
 </body>
 

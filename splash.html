@@ -118,17 +118,37 @@
         /* TIPOGRAFIA: SWISS HEADER 
     Tracking largo, peso visual, hierarquia clara.
     */
+        /* Substitua a classe .logo-text por isso */
         .logo-text {
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: 0.25em;
-            /* Tracking estilo Swiss */
+            font-size: 22px;
+            font-weight: 900;
+            /* Muito pesado */
+            letter-spacing: 2px;
             text-transform: uppercase;
-            margin-bottom: 45px;
             color: var(--text-display);
-            /* Glow sutil no texto para legibilidade sobre fundo escuro */
-            text-shadow: 0 0 25px rgba(122, 162, 247, 0.2);
-            opacity: 0.9;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            /* Espaço entre as palavras */
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            /* Sombra dura para profundidade */
+        }
+
+        /* O estilo do RPC */
+        .logo-text .light {
+            font-weight: 200;
+            /* Muito fino */
+            opacity: 0.8;
+            color: var(--accent-primary);
+            border: 1px solid var(--glass-border);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7em;
+            /* Um pouco menor */
+            letter-spacing: 4px;
+            background: rgba(122, 162, 247, 0.05);
+            /* Fundo sutil */
         }
 
         /* CENTRO VISUAL (O "Reator")
@@ -355,7 +375,7 @@
 
 <body>
     <div class="container" id="container">
-        <h1 class="logo-text">PotPlayer RPC</h1>
+        <h1 class="logo-text">PotPlayer <span class="light">RPC</span></h1>
 
         <div class="visual-section">
             <div class="spinner-container" id="spinnerContainer">
